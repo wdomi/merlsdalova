@@ -6,6 +6,16 @@ because they are not migrations.
 
 ## 2026-12-07
 
+- **Nest-check form** `nests.html` + `api/nests`: a round of nest checks along one river, nests in
+  downstream order, new nests on the spot. Each check lands in the nest's attempt of that year (created
+  when missing). See [docs/nest-form.md](docs/nest-form.md).
+- **Schema:** one breeding attempt per nest, year and brood (brood 1 or 2); nest checks need an attempt of
+  their own year; nestlings ringed at a nest get their birth attempt automatically (refused without one);
+  functions `log_nest_check`, `add_nest`, `nest_round`; identity sequence of `breeding_attempt` moved past
+  id 124. [migration](supabase/migrations/20261207120000_nest_checks.sql)
+- **Ringing form:** new field "Beringt als" (nestling / adult / unknown), needed when the bird was ringed at
+  a nest; nestlings need the nest.
+- **Data:** `breeding_attempt` 121 (US2529, brood 2) display name "2026 - FelsbrockenEcke - 1" → "… - 2".
 - **Ringing form:** sexing hint under the measurements: mean wing length and weight of full-grown males
   and females already in the database (recomputed on every load), and which sex an entered wing length
   lies closer to. Only a hint; the sexes overlap.

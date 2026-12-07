@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Nestkontrolle</title>
+  <link rel="icon" href="/favicon.png" type="image/png" />
+  <meta name="theme-color" content="#2a4d69" />
+  <style>
+    :root { --muted:#666; --accent:#2a4d69; --bg:#f8f8f8; --ok:#1b7f3b; --err:#b42318; --warn:#9a6700; }
+    * { box-sizing:border-box; }
+    body { font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial; margin:0; padding:12px; background:var(--bg); color:#222; }
+    main { max-width:760px; margin:0 auto; }
+    h1 { font-size:22px; margin:0 0 4px; }
+    .muted { color:var(--muted); font-size:13px; }
+    .card { background:#fff; border:1px solid #ddd; border-radius:10px; padding:12px; margin:12px 0; }
+    .card h2 { font-size:17px; margin:0 0 8px; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:8px 10px; }
+    label { display:flex; flex-direction:column; font-size:12px; color:var(--muted); gap:2px; }
+    input, select, textarea { font:inherit; font-size:15px; padding:6px 7px; border:1px solid #bbb; border-radius:6px; background:#fff; color:#222; width:100%; }
+    textarea { min-height:52px; }
+    fieldset { border:1px solid #e3e3e3; border-radius:8px; margin:10px 0 0; padding:8px 10px 10px; }
+    legend { font-size:13px; font-weight:600; color:var(--accent); padding:0 4px; }
+    .radios { display:flex; flex-wrap:wrap; gap:6px; }
+    .radios label { flex-direction:row; align-items:center; gap:5px; font-size:14px; color:#222; border:1px solid #ccc; border-radius:16px; padding:4px 10px; cursor:pointer; }
+    .radios input { width:auto; margin:0; }
+    .radios label:has(input:checked) { background:var(--accent); border-color:var(--accent); color:#fff; }
+    button { font:inherit; padding:8px 14px; border-radius:8px; border:1px solid var(--accent); background:var(--accent); color:#fff; cursor:pointer; }
+    button.secondary { background:#fff; color:var(--accent); }
+    button.small { padding:3px 9px; font-size:13px; }
+    button:disabled { opacity:.5; cursor:default; }
+    .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+    .status { margin-top:8px; font-size:14px; white-space:pre-line; }
+    .status:empty { display:none; }
+    .status.ok, .status.err, .status.warn { padding:10px 12px; border:2px solid; border-radius:8px; font-weight:600; }
+    .status.ok { color:var(--ok); background:#e8f5ec; } .status.err { color:var(--err); background:#fdecea; } .status.warn { color:var(--warn); background:#fff6dd; }
+    .nest { padding:10px 12px; margin:8px 0; }
+    .nest .head { display:flex; justify-content:space-between; gap:8px; align-items:flex-start; }
+    .nest .code { font-weight:700; }
+    .nest .last { margin-top:2px; }
+    .nest.gone { opacity:.6; }
+    .nest.saved { border:2px solid var(--ok); background:#f4fbf6; }
+    .nest.saved form { display:none; }
+    .hidden { display:none; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Nestkontrolle</h1>
+  <p class="muted">Kontrollen einer Runde entlang des Flusses eintragen. Jede Kontrolle landet automatisch im
+    Brutversuch des Nests in diesem Jahr (fehlt er, wird er angelegt). <a href="/">← Dipper-Finder</a> · <a href="/ringing.html">Beringung</a></p>
+
+  <section id="login" class="card hidden">
+    <h2>Teamcode</h2>
+    <div class="row">
+      <input id="codeInput" type="password" placeholder="Teamcode" autocomplete="current-password" style="max-width:240px" />
+      <button id="codeBtn">Anmelden</button>
+    </div>
+    <div id="loginStatus" class="status"></div>
+  </section>
+
+  <section id="app" class="hidden">
+    <div class="card">
+      <div class="radios" id="rivers"></div>
+      <div class="grid" style="margin-top:10px">
+        <label>Datum *<input id="date" type="date" /></label>
+        <label>Beobachter/in *<select id="observer"></select></label>
+        <label>Weitere Beobachter<input id="observers_additional" /></label>
+      </div>
+    </div>
+
+    <div id="listStatus" class="status"></div>
+    <div id="nests"></div>
+
+    <div class="row"><button id="addNestBtn" class="secondary hidden">+ Neues Nest</button></div>
+    <form id="newNest" class="card hidden" autocomplete="off">
+      <h2>Neues Nest</h2>
+      <div class="grid">
+        <label>Nest-Code *<input name="site_code" placeholder="SP2648" /></label>
+        <label>Name<input name="name" /></label>
+        <label>Gefunden am<input name="date_first" type="date" /></label>
+        <label>Breite (lat) *<input name="latitude" inputmode="decimal" /></label>
+        <label>Länge (lon) *<input name="longitude" inputmode="decimal" /></label>
+        <label>Distanz ab Quelle (m) *<input name="distance_from_spring_m" inputmode="numeric" /></label>
+      </div>
+      <p class="muted">Code = Fluss + Jahr + Position (zwei Ziffern), wie bei den bestehenden Nestern.
+        Transekt und Distanz ab Punt dal Gall werden aus den Koordinaten und dem Fluss berechnet.</p>
+      <p class="muted nearby"></p>
+      <label style="margin-top:8px">Bemerkung<textarea name="remark"></textarea></label>
+      <div class="row" style="margin-top:8px">
+        <button type="button" class="small secondary gps">GPS-Position übernehmen</button>
+        <button type="submit">Nest speichern</button>
+        <button type="button" class="secondary cancel">Abbrechen</button>
+      </div>
+      <div class="status"></div>
+    </form>
+  </section>
+</main>
+
+<template id="nestTpl">
+  <div class="card nest">
+    <div class="head">
+      <div><span class="code"></span> <span class="name"></span> <span class="muted dist"></span>
+        <div class="muted last"></div><div class="muted attempts"></div></div>
+      <button type="button" class="small open">Kontrolle</button>
+    </div>
+    <form class="hidden" autocomplete="off">
+      <fieldset><legend>Nest</legend>
+        <label>Zustand<select name="architecture" data-lookup="architectures"></select></label>
+        <span class="muted" style="display:block;margin-top:8px">Aktivität</span>
+        <div class="radios" style="margin-top:4px" data-radio="activity" data-lookup="activities"></div>
+        <label style="margin-top:8px">Detail<select name="detail" data-lookup="details"></select></label>
+      </fieldset>
+      <fieldset><legend>Eier und Junge</legend>
+        <div class="grid">
+          <label>Eier gesehen<input name="nr_observed_eggs" inputmode="numeric" /></label>
+          <label>Eier entnommen<input name="eggs_collected" inputmode="numeric" /></label>
+          <label>Gelege<select name="clutch" data-lookup="outcomes"></select></label>
+          <label>Geschlüpft<select name="hatched" data-lookup="outcomes"></select></label>
+          <label>Anzahl Junge<input name="hatched_nr" inputmode="numeric" /></label>
+          <label>Ausgeflogen<select name="fledged" data-lookup="outcomes"></select></label>
+          <label>Anzahl ausgeflogen<input name="fledged_nr" inputmode="numeric" /></label>
+        </div>
+        <div class="row" style="margin-top:8px"><span class="muted">Bebrütet</span>
+          <div class="radios" data-radio="eggs_incubated" data-yesno></div></div>
+        <div class="row" style="margin-top:6px"><span class="muted">Innen nass</span>
+          <div class="radios" data-radio="wet_inside_bool" data-yesno></div></div>
+      </fieldset>
+      <fieldset><legend>Brut</legend>
+        <div class="radios brood"></div>
+        <p class="muted" style="margin:6px 0 0">Brut 2 = zweites Gelege desselben Paares (auch in einem anderen Nest).</p>
+      </fieldset>
+      <label style="margin-top:8px">Bemerkung<textarea name="remark"></textarea></label>
+      <div class="row" style="margin-top:8px">
+        <button type="submit">Speichern</button>
+        <button type="button" class="secondary close">Schliessen</button>
+      </div>
+    </form>
+    <div class="status"></div>
+  </div>
+</template>
+
+<script>
+const GONE = ["abandoned", "gone", "destroyed"];
+let teamCode = "", lookups = null, nests = [], river = "";
+const $ = sel => document.querySelector(sel);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+function storeGet(k) { try { return localStorage.getItem(k) || ""; } catch { return ""; } }
+function storeSet(k, v) { try { localStorage.setItem(k, v); } catch {} }
+function setStatus(el, kind, text) { el.className = "status" + (kind ? " " + kind : ""); el.textContent = text; }
+const fmtDate = d => d ? d.split("-").reverse().join(".") : "";
+const year = () => Number(($("#date").value || new Date().toISOString()).slice(0, 4));
+
+async function api(method, { query, body } = {}) {
+  const res = await fetch("/api/nests" + (query ? "?" + new URLSearchParams(query) : ""), {
+    method, headers: { "Content-Type": "application/json", "x-team-code": teamCode },
+    body: body ? JSON.stringify(body) : undefined
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw Object.assign(new Error(data.error || res.statusText), { status: res.status });
+  return data;
+}
+
+const label = it => it.remark ? `${it.code} – ${it.remark}` : it.code;
+function fillLookups(root) {
+  root.querySelectorAll("select[data-lookup]").forEach(sel => {
+    sel.innerHTML = '<option value="">–</option>' +
+      lookups[sel.dataset.lookup].map(it => `<option value="${it.id}">${esc(label(it))}</option>`).join("");
+  });
+  root.querySelectorAll("[data-radio]").forEach(box => {
+    const name = box.dataset.radio;
+    const items = box.hasAttribute("data-yesno")
+      ? [{ id: "", code: "–" }, { id: "true", code: "ja" }, { id: "false", code: "nein" }]
+      : [{ id: "", code: "–" }, ...lookups[box.dataset.lookup]];
+    box.innerHTML = items.map(it => `<label title="${esc(it.remark || "")}"><input type="radio" name="${name}" value="${it.id}"` +
+      `${it.id === "" ? " checked" : ""} />${esc(it.code)}</label>`).join("");
+  });
+}
+
+// One-line summary of the last check and of this year's attempts
+function describe(n) {
+  const c = n.last_check;
+  const last = c ? `Letzte Kontrolle ${fmtDate(c.date)}: ` +
+    [c.architecture, c.activity, c.eggs != null && `${c.eggs} Eier`, c.young != null && `${c.young} Junge`].filter(Boolean).join(", ")
+    : "Noch keine Kontrolle";
+  const att = n.attempts.length
+    ? `${year()}: ` + n.attempts.map(a => `Brut ${a.brood} (${a.checks} Kontr.)`).join(", ")
+    : `${year()}: noch kein Brutversuch – wird mit der ersten Kontrolle angelegt`;
+  return { last, att };
+}
+
+function broodOptions(card, n) {
+  const latest = n.attempts.length ? Math.max(...n.attempts.map(a => a.brood)) : 1;
+  card.querySelector(".brood").innerHTML =
+    [1, 2].map(b => `<label><input type="radio" name="brood" value="${b}"${b === latest ? " checked" : ""} />` +
+      `Brut ${b}${n.attempts.some(a => a.brood === b) ? "" : " (neu)"}</label>`).join("");
+}
+
+function renderNest(n) {
+  const card = $("#nestTpl").content.firstElementChild.cloneNode(true);
+  card.dataset.id = n.id;
+  card.querySelector(".code").textContent = n.site_code;
+  card.querySelector(".name").textContent = n.name && n.name !== n.site_code ? n.name : "";
+  card.querySelector(".dist").textContent = n.distance_from_spring_m != null ? `· ${n.distance_from_spring_m} m ab Quelle` : "";
+  const d = describe(n);
+  card.querySelector(".last").textContent = d.last;
+  card.querySelector(".attempts").textContent = d.att;
+  if (n.last_check && GONE.includes(n.last_check.architecture)) card.classList.add("gone");
+  const form = card.querySelector("form");
+  fillLookups(form);
+  broodOptions(card, n);
+  card.querySelector(".open").addEventListener("click", () => { form.classList.toggle("hidden"); });
+  card.querySelector(".close").addEventListener("click", () => form.classList.add("hidden"));
+  form.addEventListener("submit", e => { e.preventDefault(); saveCheck(card, n); });
+  return card;
+}
+
+async function loadRiver(code) {
+  river = code;
+  storeSet("nestRiver", code);
+  setStatus($("#listStatus"), "", "Lade Nester …");
+  try {
+    nests = (await api("GET", { query: { river: code, year: year() } })).nests;
+    $("#nests").replaceChildren(...nests.map(renderNest));
+    setStatus($("#listStatus"), "", "");
+    $("#addNestBtn").classList.remove("hidden");
+  } catch (err) { fail($("#listStatus"), err); }
+}
+
+function readForm(form) {
+  const out = {};
+  new FormData(form).forEach((v, k) => { out[k] = v; });
+  return out;
+}
+
+async function saveCheck(card, n) {
+  const status = card.querySelector(".status");
+  const date = $("#date").value, observer = $("#observer").value;
+  if (!date || !observer) { setStatus(status, "err", "Datum und Beobachter/in oben ausfüllen."); return; }
+  const check = { ...readForm(card.querySelector("form")), nest_id: n.id, date, observer,
+                  observers_additional: $("#observers_additional").value };
+  if (n.last_check && n.last_check.date === date) {
+    if (!confirm(`${n.site_code} hat am ${fmtDate(date)} schon eine Kontrolle. Trotzdem eine zweite speichern?`)) return;
+    check.allow_same_day = true;
+  }
+  const btn = card.querySelector("button[type=submit]");
+  btn.disabled = true;
+  try {
+    const r = await api("POST", { body: { mode: "save_check", check } });
+    card.classList.add("saved");
+    setStatus(status, "ok", `✓ Gespeichert in „${r.attempt}“${r.attempt_created ? " (Brutversuch neu angelegt)" : ""}.`);
+    // update the summary lines without reloading the list
+    const code = (kind, id) => lookups[kind].find(it => String(it.id) === String(id))?.code;
+    const num = v => (v === "" || v == null ? null : Number(v));
+    n.last_check = { date, architecture: code("architectures", check.architecture), activity: code("activities", check.activity),
+                     eggs: num(check.nr_observed_eggs), young: num(check.hatched_nr) };
+    const att = n.attempts.find(a => a.id === r.breeding_attempt_id);
+    if (att) att.checks++; else n.attempts.push({ id: r.breeding_attempt_id, brood: Number(check.brood), checks: 1 });
+    const d = describe(n);
+    card.querySelector(".last").textContent = d.last;
+    card.querySelector(".attempts").textContent = d.att;
+  } catch (err) { fail(status, err); }
+  finally { btn.disabled = false; }
+}
+
+// New nest: GPS, nearest known nests as a hint for the distance from the spring
+function distM(a, b) {
+  const R = 6371000, r = x => x * Math.PI / 180;
+  const dLat = r(b.lat - a.lat), dLon = r(b.lon - a.lon);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+function nearbyHint() {
+  const f = $("#newNest"), num = n => Number(String(f.elements[n].value).replace(",", "."));
+  const p = { lat: num("latitude"), lon: num("longitude") };
+  const el = f.querySelector(".nearby");
+  if (!p.lat || !p.lon) { el.textContent = ""; return; }
+  const near = nests.filter(n => n.latitude != null)
+    .map(n => ({ n, d: distM(p, { lat: n.latitude, lon: n.longitude }) }))
+    .sort((a, b) => a.d - b.d).slice(0, 3);
+  el.textContent = near.length ? "Nächste Nester (Luftlinie): " +
+    near.map(({ n, d }) => `${n.site_code} ${n.name || ""} – ${Math.round(d)} m entfernt, ${n.distance_from_spring_m} m ab Quelle`).join("; ") : "";
+}
+function openNewNest() {
+  const f = $("#newNest");
+  f.reset();
+  f.elements.site_code.value = river + String(year()).slice(2);
+  f.elements.date_first.value = $("#date").value;
+  setStatus(f.querySelector(".status"), "", "");
+  f.classList.remove("hidden");
+  f.scrollIntoView({ behavior: "smooth" });
+}
+function useGps() {
+  const f = $("#newNest"), status = f.querySelector(".status");
+  if (!navigator.geolocation) { setStatus(status, "err", "GPS nicht verfügbar."); return; }
+  setStatus(status, "", "GPS wird gesucht …");
+  navigator.geolocation.getCurrentPosition(pos => {
+    f.elements.latitude.value = pos.coords.latitude.toFixed(6);
+    f.elements.longitude.value = pos.coords.longitude.toFixed(6);
+    setStatus(status, "ok", `GPS übernommen (±${Math.round(pos.coords.accuracy)} m).`);
+    nearbyHint();
+  }, err => setStatus(status, "err", `GPS-Fehler: ${err.message}`), { enableHighAccuracy: true, timeout: 20000 });
+}
+async function saveNest(e) {
+  e.preventDefault();
+  const f = $("#newNest"), status = f.querySelector(".status");
+  try {
+    const nest = { ...readForm(f), river };
+    await api("POST", { body: { mode: "add_nest", nest } });
+    f.classList.add("hidden");
+    await loadRiver(river);
+    const card = [...document.querySelectorAll(".nest")].find(c => nests.find(n => n.id == c.dataset.id)?.site_code === nest.site_code.toUpperCase());
+    if (card) { card.querySelector("form").classList.remove("hidden"); card.scrollIntoView({ behavior: "smooth" });
+      setStatus(card.querySelector(".status"), "ok", "✓ Nest gespeichert. Jetzt die erste Kontrolle eintragen."); }
+  } catch (err) { fail(status, err); }
+}
+
+function fail(el, err) {
+  setStatus(el, "err", err.message);
+  if (err.status === 401) showLogin(err.message);
+}
+function showLogin(message) {
+  $("#app").classList.add("hidden");
+  $("#login").classList.remove("hidden");
+  setStatus($("#loginStatus"), message ? "err" : "", message || "");
+}
+
+async function login(code) {
+  teamCode = code;
+  try {
+    lookups = await api("GET");
+    storeSet("ringingTeamCode", code);
+    $("#login").classList.add("hidden");
+    $("#app").classList.remove("hidden");
+    $("#rivers").innerHTML = lookups.rivers.map(r =>
+      `<label><input type="radio" name="river" value="${esc(r.code)}" />${esc(r.name)}</label>`).join("");
+    $("#observer").innerHTML = '<option value="">–</option>' + lookups.persons.map(p =>
+      `<option value="${p.id}">${esc([p.name, p.surname].filter(Boolean).join(" "))}</option>`).join("");
+    $("#observer").value = storeGet("nestObserver");
+    $("#date").value = new Date().toISOString().slice(0, 10);
+    const last = storeGet("nestRiver");
+    const radio = last && document.querySelector(`#rivers input[value="${last}"]`);
+    if (radio) { radio.checked = true; loadRiver(last); }
+  } catch (err) { showLogin(err.message); }
+}
+
+$("#codeBtn").addEventListener("click", () => login($("#codeInput").value.trim()));
+$("#codeInput").addEventListener("keydown", e => { if (e.key === "Enter") login(e.target.value.trim()); });
+$("#rivers").addEventListener("change", e => loadRiver(e.target.value));
+$("#date").addEventListener("change", () => { if (river) loadRiver(river); });
+$("#observer").addEventListener("change", e => storeSet("nestObserver", e.target.value));
+$("#addNestBtn").addEventListener("click", openNewNest);
+$("#newNest .gps").addEventListener("click", useGps);
+$("#newNest .cancel").addEventListener("click", () => $("#newNest").classList.add("hidden"));
+$("#newNest").addEventListener("submit", saveNest);
+["latitude", "longitude"].forEach(n => $("#newNest").elements[n].addEventListener("input", nearbyHint));
+
+const savedCode = storeGet("ringingTeamCode");
+if (savedCode) login(savedCode); else showLogin();
+</script>
+</body>
+</html>

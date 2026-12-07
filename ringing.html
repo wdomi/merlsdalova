@@ -103,6 +103,9 @@
     <fieldset>
       <legend>Vogel und Masse</legend>
       <div class="grid">
+        <label>Beringt als<select name="ringed_as">
+          <option value="">–</option><option value="nestling">Nestling</option>
+          <option value="adult">Adult / flügge</option><option value="unknown">unbekannt</option></select></label>
         <label>Alter<select name="age_at_ringing_id" data-lookup="age_categories"></select></label>
         <label>Geschlecht<select name="sex_id" data-lookup="sex_categories"></select></label>
         <label>Brutto (g)<input name="gross" inputmode="decimal" /></label>
@@ -133,7 +136,7 @@ const COLOR_DE = {
   green: "grün", rosa: "rosa", violet: "violett", pink: "pink", bronze: "bronze",
   black_nr: "schwarz mit Nr.", unknown: "unbekannt"
 };
-const COPY_FIELDS = ["ringed_date", "transect_id_ringing", "nest_ringing", "latitude", "longitude", "observer_id", "capture_method"];
+const COPY_FIELDS = ["ringed_date", "ringed_as", "transect_id_ringing", "nest_ringing", "latitude", "longitude", "observer_id", "capture_method"];
 
 let teamCode = "";
 let lookups = null;
