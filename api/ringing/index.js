@@ -1,23 +1,10 @@
 import { createClient } from "@supabase/supabase-js";
-import { timingSafeEqual } from "crypto";
+import { hasValidCode } from "../_team-code.js";
 
 const supabase = createClient(
   process.env.SUPABASE_URL,
   process.env.SUPABASE_SERVICE_ROLE_KEY
 );
-
-// Shared team code (Vercel env var RINGING_TEAM_CODE), sent by the form as "x-team-code"
-// Surrounding spaces or line breaks (e.g. from pasting into Vercel) are ignored.
-function hasValidCode(req) {
-  const expected = Buffer.from((process.env.RINGING_TEAM_CODE || "").trim());
-  const given = Buffer.from(String(req.headers["x-team-code"] || "").trim());
-  if (!expected.length) {
-    console.error("ringing API: RINGING_TEAM_CODE is not set");
-    return false;
-  }
-  if (given.length !== expected.length) return false;
-  return timingSafeEqual(given, expected);
-}
 
 const NUMBER_FIELDS = [
   "ring_L_t", "ring_L_b", "ring_R_t", "ring_R_b",
@@ -56,6 +43,8 @@ function validate(bird) {
   if (bird.transect_id_ringing && bird.nest_ringing) {
     errors.push("Entweder Transekt oder Nest angeben, nicht beides.");
   }
+  if (bird.nest_ringing && !bird.ringed_as) errors.push("Beringt als fehlt (bei Beringung am Nest nötig).");
+  if (bird.ringed_as === "nestling" && !bird.nest_ringing) errors.push("Nestlinge brauchen das Nest.");
   if ((bird.latitude === null) !== (bird.longitude === null)) {
     errors.push("Breite und Länge nur zusammen angeben.");
   }

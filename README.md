@@ -8,12 +8,14 @@ Web app (Vercel) and Supabase database for the white-throated dipper (*Cinclus c
 |---|---|
 | `index.html`, `app.js`, `sw.js` | Dipper-Finder app (bird list, map, reporting observations) |
 | `ringing.html` | Form for entering newly ringed birds |
+| `nests.html` | Form for nest checks along a river (one breeding attempt per nest, year and brood) |
 | `api/` | Vercel serverless endpoints (talk to Supabase with the service-role key) |
 | `supabase/migrations/` | Every schema change applied to the database, one file each, named `<version>_<name>.sql` |
 | `scripts/` | Helper SQL/Python (e.g. regenerate the data dictionary) |
 | `docs/data-dictionary.md` | All tables and columns (generated) |
 | `docs/field-book.md` | How a field-book page maps to the database |
 | `docs/ringing-form.md` | Ringing form: usage and setup |
+| `docs/nest-form.md` | Nest-check form: usage and database safeguards |
 | `CHANGELOG.md` | Every change, including one-off data changes |
 | `archived/` | Old versions of the app, kept for reference |
 

@@ -46,3 +46,8 @@ Birds added directly in DBeaver get neither. To switch a trigger back on:
 ```sql
 alter table public.individual enable trigger trg_individual_ringing_observation;
 ```
+
+`trg_individual_birth_attempt` is **on**: a nestling (`ringed_as` = nestling) ringed at a nest gets its
+`breeding_attempt_id_birth` from that nest's attempt in the ringing year. If the nest has no attempt that year,
+the bird is refused: save a nest check first in [the nest-check form](nest-form.md). "Beringt als" is
+required whenever a nest is given.
