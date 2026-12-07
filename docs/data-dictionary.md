@@ -16,7 +16,7 @@ Legend: **PK** primary key, **→** foreign key, *gen* generated column, *null* 
 |---|---|---|---|
 | `id` | bigint | **PK** |  |
 | `year` | integer |  |  |
-| `brood` | smallint | *null* |  |
+| `brood` | smallint |  | Clutch number of the pair in that year (1 or 2); the 2nd clutch can be at another nest |
 | `nest_id` | bigint | → `public.site` |  |
 | `male_id` | bigint | → `public.individual` *null* |  |
 | `female_id` | bigint | → `public.individual` *null* |  |
@@ -118,6 +118,7 @@ Legend: **PK** primary key, **→** foreign key, *gen* generated column, *null* 
 | `geom_wgs84` | geometry(Point,4326) | *gen* *null* |  |
 | `geom_lv95` | geometry(Point,2056) | *gen* *null* |  |
 | `blood_sample` | boolean |  |  |
+| `sex_method_id` | bigint | → `ref.sex_methods` *null* | How sex_id was determined (ref.sex_methods) |
 
 ### `public.nest_observation`
 
@@ -129,7 +130,7 @@ Legend: **PK** primary key, **→** foreign key, *gen* generated column, *null* 
 | `remark` | text | *null* |  |
 | `created` | timestamp with time zone |  |  |
 | `updated` | timestamp with time zone |  |  |
-| `breeding_attempt_id` | bigint | → `public.breeding_attempt` *null* |  |
+| `breeding_attempt_id` | bigint | → `public.breeding_attempt` |  |
 | `observer` | bigint | → `ref.persons` *null* |  |
 | `observers_additional` | text | *null* |  |
 | `wet_inside_bool` | boolean | *null* |  |
@@ -198,11 +199,11 @@ Legend: **PK** primary key, **→** foreign key, *gen* generated column, *null* 
 | `dlpcb189_pg_g_fresh` | double precision | *null* |  |
 | `date_pcb_analysis_empa` | date | *null* |  |
 | `factor_over_chicken_egg_40` | double precision | *null* |  |
-| `sum_6_ipcb_fresh` | real | *null* |  |
-| `sum_6_ipcb_pcb118_fresh` | real | *null* |  |
+| `sum_6_ipcb_fresh` | double precision | *null* |  |
+| `sum_6_ipcb_pcb118_fresh` | double precision | *null* |  |
 | `methode_type_empa` | character varying | *null* |  |
-| `teq_fresh_weight_pg_g` | numeric(10,6) | *null* |  |
-| `teq_fat_weight_ng_g` | numeric(10,6) | *null* |  |
+| `teq_fresh_weight_pg_g` | double precision | *null* |  |
+| `teq_fat_weight_ng_g` | double precision | *null* |  |
 
 ### `public.sample`
 
@@ -493,8 +494,8 @@ Legend: **PK** primary key, **→** foreign key, *gen* generated column, *null* 
 | `date_pcb_analysis_empa` | date | *null* |  |
 | `sum_6_ipcb_fat` | double precision | *null* |  |
 | `factor_over_chicken_egg_40` | double precision | *null* |  |
-| `teq_fat_weight_ng_g` | numeric(10,6) | *null* |  |
-| `teq_fresh_weight_pg_g` | numeric(10,6) | *null* |  |
+| `teq_fat_weight_ng_g` | double precision | *null* |  |
+| `teq_fresh_weight_pg_g` | double precision | *null* |  |
 | `location_id` | bigint | *null* |  |
 | `location_type_code` | bigint | *null* |  |
 | `location_type` | character varying | *null* |  |
@@ -698,6 +699,15 @@ River-Transect lines in WGS84 and LV95
 |---|---|---|---|
 | `id` | bigint | **PK** |  |
 | `code` | character varying |  |  |
+| `remark` | text | *null* |  |
+
+### `ref.sex_methods`
+
+| Column | Type | Notes | Comment |
+|---|---|---|---|
+| `id` | bigint | **PK** |  |
+| `code` | text |  |  |
+| `reliability` | text |  |  |
 | `remark` | text | *null* |  |
 
 ### `ref.site_types`
