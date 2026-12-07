@@ -4,6 +4,18 @@ Every change to the app or the database, newest first. Schema changes link to th
 `supabase/migrations/`; one-off data changes (imports, backfills, corrections) are described here,
 because they are not migrations.
 
+## 2026-12-07
+
+- **Ringing form:** sexing hint under the measurements: mean wing length and weight of full-grown males
+  and females already in the database (recomputed on every load), and which sex an entered wing length
+  lies closer to. Only a hint; the sexes overlap.
+- **Schema:** `ref.sex_methods` (breeding_cues / biometrics / genetic / unknown) and
+  `individual.sex_method_id`. [migration](supabase/migrations/20261207080000_sex_methods.sql)
+- **Data:** bird measurements stored as 0 set to empty in `individual` (19 birds, 1001–1003, 1014–1017,
+  1019–1020, 1023–1032); backup `backup_20261021.individual_measures_before_null_20261207`.
+- **Data:** deleted nest SP2519put (`site` 2035) with its empty breeding attempts 70, 71 and nest check 68;
+  backups `backup_20261021.*_2035_deleted_20261207`.
+
 ## 2026-10-22
 
 - **Ringing form:** prominent green result after saving, "already saved" message instead of saving twice,

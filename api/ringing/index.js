@@ -104,7 +104,32 @@ async function loadLookups() {
     if (error) throw new Error(`${key}: ${error.message}`);
     out[key] = data;
   }
+  out.sex_reference = await sexReference(out.sex_categories);
   return out;
+}
+
+// Mean wing length and weight of full-grown males and females already in the database,
+// shown in the form as a sexing hint. Recomputed on every load, so it grows with the data.
+async function sexReference(sexCategories) {
+  const idOf = code => sexCategories.find(s => s.code === code)?.id;
+  const { data, error } = await supabase.from("individual")
+    .select("sex_id, wing_mm, weight_gr")
+    .in("sex_id", [idOf("M"), idOf("F")])
+    .neq("ringed_as", "nestling");
+  if (error) throw new Error(`sex_reference: ${error.message}`);
+  const stats = (rows, key) => {
+    const v = rows.map(r => Number(r[key])).filter(x => Number.isFinite(x) && x > 0);
+    if (!v.length) return null;
+    const mean = v.reduce((a, b) => a + b, 0) / v.length;
+    const sd = v.length > 1 ? Math.sqrt(v.reduce((a, b) => a + (b - mean) ** 2, 0) / (v.length - 1)) : null;
+    return { n: v.length, mean, sd };
+  };
+  const ref = {};
+  for (const code of ["M", "F"]) {
+    const rows = data.filter(r => r.sex_id === idOf(code));
+    ref[code] = { wing_mm: stats(rows, "wing_mm"), weight_gr: stats(rows, "weight_gr") };
+  }
+  return ref;
 }
 
 export default async function handler(req, res) {
