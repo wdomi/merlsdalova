@@ -113,6 +113,7 @@
         <label>Flügel (mm)<input name="wing_mm" inputmode="decimal" /></label>
         <label>Feder (mm)<input name="feather_mm" inputmode="decimal" /></label>
       </div>
+      <p class="muted sexhint" style="margin:8px 0 0"></p>
       <label style="margin-top:8px">Bemerkung<textarea name="remark"></textarea></label>
     </fieldset>
 
@@ -196,11 +197,31 @@ function addBird() {
     const g = parseNum(field(card, "gross").value), t = parseNum(field(card, "tare").value);
     if (g !== null && t !== null) field(card, "weight_gr").value = Math.round((g - t) * 10) / 10;
   }));
+  ["wing_mm", "weight_gr", "gross", "tare"].forEach(n => field(card, n).addEventListener("input", () => sexHint(card)));
+  sexHint(card);
   field(card, "transect_id_ringing").addEventListener("change", e => { if (e.target.value) field(card, "nest_ringing").value = ""; });
   field(card, "nest_ringing").addEventListener("change", e => { if (e.target.value) field(card, "transect_id_ringing").value = ""; });
 
   $("#birds").appendChild(card);
   renumber();
+}
+
+// Sexing hint: mean wing and weight of known males and females (from the database), and which
+// sex the entered values lie closer to. Only a hint: the sexes overlap, wing length is more
+// reliable than weight (weight changes with time of day, season and egg formation).
+function sexHint(card) {
+  const ref = lookups && lookups.sex_reference, el = card.querySelector(".sexhint");
+  if (!ref || !ref.M.wing_mm || !ref.F.wing_mm) { el.textContent = ""; return; }
+  const f1 = x => x.toFixed(1);
+  const part = (k, unit) => `${unit === "mm" ? "Flügel" : "Gewicht"} ♂ ${f1(ref.M[k].mean)} / ♀ ${f1(ref.F[k].mean)} ${unit}`;
+  let text = `Geschlechtshinweis (Mittel adulter Vögel in der DB, ♂ n ${ref.M.wing_mm.n}, ♀ n ${ref.F.wing_mm.n}): ` +
+    `${part("wing_mm", "mm")}; ${ref.M.weight_gr && ref.F.weight_gr ? part("weight_gr", "g") : ""}.`;
+  const wing = parseNum(field(card, "wing_mm").value);
+  if (wing !== null) {
+    const mid = (ref.M.wing_mm.mean + ref.F.wing_mm.mean) / 2;
+    text += ` Flügel ${f1(wing)} mm liegt näher bei ${wing >= mid ? "♂" : "♀"} (Grenze etwa ${f1(mid)} mm; Überlappung möglich).`;
+  }
+  el.textContent = text;
 }
 
 function renumber() {
